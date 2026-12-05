@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inspect-robots-panda-local"
+version = "0.1.0"
+description = "Inspect Robots adapter for the local Panda Gym simulator server"
+requires-python = ">=3.11"
+dependencies = ["inspect-robots", "numpy>=1.24", "pillow>=9"]
+
+[project.entry-points."inspect_robots.embodiments"]
+panda_local = "inspect_robots_panda:PandaServerEmbodiment"
+
+[project.entry-points."inspect_robots.policies"]
+panda_scripted = "inspect_robots_panda:PandaScriptedPolicy"
+
+[tool.setuptools.packages.find]
+where = ["src"]

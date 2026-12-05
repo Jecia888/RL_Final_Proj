@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
+*.egg-info/
+.venv/
+.env
+.env.*
+!.env.example
+archive/
+*.zip
+imitation_data/
+inspect_logs/
+successful_trajectories/
+act_runs/
+switch_rl_runs/
+switch_rl_deployments/

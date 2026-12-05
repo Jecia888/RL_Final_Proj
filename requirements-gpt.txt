@@ -1,0 +1,2 @@
+-r requirements.txt
+-e ./third_party/inspect-robots/plugins/inspect-robots-agent
