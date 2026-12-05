@@ -1,0 +1,6 @@
+# Python 3.12 venv. panda-gym needs NumPy 1.x. PyBullet is built from source on Windows.
+panda-gym==3.0.7
+gymnasium==0.29.1
+stable-baselines3==2.7.0
+numpy>=1.23,<2
+tensorboard>=2.14
