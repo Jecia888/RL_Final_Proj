@@ -1,0 +1,16 @@
+{"step": 0, "controller": "act", "q_act": 1.0857362747192383, "q_expert": 0.8913885354995728, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 1, "controller": "act", "q_act": 1.0651159286499023, "q_expert": 0.9057084321975708, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 2, "controller": "act", "q_act": 1.013927698135376, "q_expert": 0.6164241433143616, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 3, "controller": "act", "q_act": 1.0537240505218506, "q_expert": 0.9075473546981812, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 4, "controller": "act", "q_act": 1.0283472537994385, "q_expert": 0.8217524290084839, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 5, "controller": "act", "q_act": 1.1150333881378174, "q_expert": 0.7723186016082764, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 6, "controller": "act", "q_act": 1.0751757621765137, "q_expert": 0.8297654390335083, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 7, "controller": "act", "q_act": 1.094940185546875, "q_expert": 1.0547491312026978, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 8, "controller": "act", "q_act": 1.0469894409179688, "q_expert": 0.948330819606781, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 9, "controller": "act", "q_act": 1.015429973602295, "q_expert": 0.9346548318862915, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 10, "controller": "act", "q_act": 1.013892412185669, "q_expert": 0.9809643626213074, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 11, "controller": "act", "q_act": 1.0243674516677856, "q_expert": 0.9425421953201294, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 12, "controller": "act", "q_act": 1.0227503776550293, "q_expert": 0.9140825867652893, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 13, "controller": "act", "q_act": 0.9755424857139587, "q_expert": 0.8738871216773987, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 14, "controller": "act", "q_act": 0.959886908531189, "q_expert": 0.9302369356155396, "switch_mode": "learned", "duration": 1, "reward": -0.001, "done": false, "expert_chunks": 0, "gpt_plan": null}
+{"step": 15, "controller": "act", "q_act": 0.9551461338996887, "q_expert": 0.9249820709228516, "switch_mode": "learned", "duration": 1, "reward": 0.999, "done": true, "expert_chunks": 0, "gpt_plan": null}

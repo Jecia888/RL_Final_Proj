@@ -1,0 +1,808 @@
+{
+  "success_rate": 0.99,
+  "mean_expert_chunks": 0.55,
+  "expert_action_fraction": 0.1131004366812227,
+  "mean_return": 0.9296000000000001,
+  "episodes": [
+    {
+      "seed": 200000,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 36,
+      "return": 0.964
+    },
+    {
+      "seed": 200001,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 22,
+      "return": 0.9279999999999999
+    },
+    {
+      "seed": 200002,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 19,
+      "return": 0.981
+    },
+    {
+      "seed": 200003,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 24,
+      "return": 0.9259999999999999
+    },
+    {
+      "seed": 200004,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 3,
+      "steps": 20,
+      "return": 0.9299999999999999
+    },
+    {
+      "seed": 200005,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 24,
+      "return": 0.976
+    },
+    {
+      "seed": 200006,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 18,
+      "return": 0.982
+    },
+    {
+      "seed": 200007,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 4,
+      "steps": 24,
+      "return": 0.9259999999999999
+    },
+    {
+      "seed": 200008,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 19,
+      "return": 0.981
+    },
+    {
+      "seed": 200009,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 22,
+      "return": 0.978
+    },
+    {
+      "seed": 200010,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200011,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200012,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 25,
+      "return": 0.925
+    },
+    {
+      "seed": 200013,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200014,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 23,
+      "return": 0.977
+    },
+    {
+      "seed": 200015,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 19,
+      "return": 0.981
+    },
+    {
+      "seed": 200016,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 20,
+      "return": 0.98
+    },
+    {
+      "seed": 200017,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 24,
+      "return": 0.976
+    },
+    {
+      "seed": 200018,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 50,
+      "return": 0.8999999999999999
+    },
+    {
+      "seed": 200019,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 20,
+      "return": 0.98
+    },
+    {
+      "seed": 200020,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 24,
+      "return": 0.9259999999999999
+    },
+    {
+      "seed": 200021,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 4,
+      "steps": 22,
+      "return": 0.9279999999999999
+    },
+    {
+      "seed": 200022,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 34,
+      "return": 0.966
+    },
+    {
+      "seed": 200023,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200024,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 29,
+      "return": 0.871
+    },
+    {
+      "seed": 200025,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 8,
+      "steps": 25,
+      "return": 0.8749999999999999
+    },
+    {
+      "seed": 200026,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 3,
+      "steps": 25,
+      "return": 0.9249999999999999
+    },
+    {
+      "seed": 200027,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200028,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 18,
+      "return": 0.982
+    },
+    {
+      "seed": 200029,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200030,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 37,
+      "return": 0.863
+    },
+    {
+      "seed": 200031,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 4,
+      "steps": 21,
+      "return": 0.9289999999999999
+    },
+    {
+      "seed": 200032,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 23,
+      "return": 0.977
+    },
+    {
+      "seed": 200033,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 26,
+      "return": 0.8739999999999999
+    },
+    {
+      "seed": 200034,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 16,
+      "return": 0.984
+    },
+    {
+      "seed": 200035,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 16,
+      "return": 0.984
+    },
+    {
+      "seed": 200036,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 21,
+      "return": 0.929
+    },
+    {
+      "seed": 200037,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 28,
+      "return": 0.9219999999999999
+    },
+    {
+      "seed": 200038,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 4,
+      "steps": 20,
+      "return": 0.9299999999999999
+    },
+    {
+      "seed": 200039,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 21,
+      "return": 0.929
+    },
+    {
+      "seed": 200040,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 16,
+      "return": 0.984
+    },
+    {
+      "seed": 200041,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 22,
+      "return": 0.978
+    },
+    {
+      "seed": 200042,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200043,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200044,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 54,
+      "return": 0.8959999999999999
+    },
+    {
+      "seed": 200045,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 16,
+      "return": 0.984
+    },
+    {
+      "seed": 200046,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 25,
+      "return": 0.925
+    },
+    {
+      "seed": 200047,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 18,
+      "return": 0.8819999999999999
+    },
+    {
+      "seed": 200048,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 22,
+      "return": 0.978
+    },
+    {
+      "seed": 200049,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 13,
+      "return": 0.987
+    },
+    {
+      "seed": 200050,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 3,
+      "steps": 21,
+      "return": 0.9289999999999999
+    },
+    {
+      "seed": 200051,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 36,
+      "return": 0.864
+    },
+    {
+      "seed": 200052,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200053,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 20,
+      "return": 0.9299999999999999
+    },
+    {
+      "seed": 200054,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 14,
+      "return": 0.986
+    },
+    {
+      "seed": 200055,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200056,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200057,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 22,
+      "return": 0.978
+    },
+    {
+      "seed": 200058,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 17,
+      "return": 0.8829999999999999
+    },
+    {
+      "seed": 200059,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 24,
+      "return": 0.976
+    },
+    {
+      "seed": 200060,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 21,
+      "return": 0.979
+    },
+    {
+      "seed": 200061,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200062,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 21,
+      "return": 0.929
+    },
+    {
+      "seed": 200063,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 57,
+      "return": 0.843
+    },
+    {
+      "seed": 200064,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200065,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 3,
+      "steps": 16,
+      "return": 0.9339999999999999
+    },
+    {
+      "seed": 200066,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 16,
+      "return": 0.984
+    },
+    {
+      "seed": 200067,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 32,
+      "return": 0.9179999999999999
+    },
+    {
+      "seed": 200068,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 26,
+      "return": 0.9239999999999999
+    },
+    {
+      "seed": 200069,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200070,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 21,
+      "return": 0.929
+    },
+    {
+      "seed": 200071,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 14,
+      "return": 0.9359999999999999
+    },
+    {
+      "seed": 200072,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200073,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 13,
+      "return": 0.9369999999999999
+    },
+    {
+      "seed": 200074,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 8,
+      "return": 0.992
+    },
+    {
+      "seed": 200075,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 16,
+      "return": 0.984
+    },
+    {
+      "seed": 200076,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 5,
+      "return": 0.995
+    },
+    {
+      "seed": 200077,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 24,
+      "return": 0.976
+    },
+    {
+      "seed": 200078,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 55,
+      "return": 0.845
+    },
+    {
+      "seed": 200079,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 14,
+      "return": 0.986
+    },
+    {
+      "seed": 200080,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 12,
+      "return": 0.938
+    },
+    {
+      "seed": 200081,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 39,
+      "return": 0.961
+    },
+    {
+      "seed": 200082,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 22,
+      "return": 0.978
+    },
+    {
+      "seed": 200083,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 24,
+      "return": 0.9259999999999999
+    },
+    {
+      "seed": 200084,
+      "success": false,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 100,
+      "return": -1.2
+    },
+    {
+      "seed": 200085,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 55,
+      "return": 0.895
+    },
+    {
+      "seed": 200086,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 29,
+      "return": 0.9209999999999999
+    },
+    {
+      "seed": 200087,
+      "success": true,
+      "expert_chunks": 2,
+      "expert_actions": 10,
+      "steps": 31,
+      "return": 0.869
+    },
+    {
+      "seed": 200088,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 23,
+      "return": 0.977
+    },
+    {
+      "seed": 200089,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 15,
+      "return": 0.985
+    },
+    {
+      "seed": 200090,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 17,
+      "return": 0.983
+    },
+    {
+      "seed": 200091,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 24,
+      "return": 0.9259999999999999
+    },
+    {
+      "seed": 200092,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 3,
+      "steps": 19,
+      "return": 0.9309999999999999
+    },
+    {
+      "seed": 200093,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 21,
+      "return": 0.979
+    },
+    {
+      "seed": 200094,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 5,
+      "return": 0.995
+    },
+    {
+      "seed": 200095,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 14,
+      "return": 0.986
+    },
+    {
+      "seed": 200096,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 26,
+      "return": 0.974
+    },
+    {
+      "seed": 200097,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 18,
+      "return": 0.9319999999999999
+    },
+    {
+      "seed": 200098,
+      "success": true,
+      "expert_chunks": 1,
+      "expert_actions": 5,
+      "steps": 23,
+      "return": 0.927
+    },
+    {
+      "seed": 200099,
+      "success": true,
+      "expert_chunks": 0,
+      "expert_actions": 0,
+      "steps": 18,
+      "return": 0.982
+    }
+  ]
+}
