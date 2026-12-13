@@ -41,6 +41,12 @@ python train_act.py --cameras side gripper --epochs 50
 
 Training discovers demonstrations under `imitation_data/` and saves checkpoints under `act_runs/`. Use repeated `--data-dir PATH` arguments to select existing datasets, and `--output-dir PATH` to choose the checkpoint destination.
 
+## Hyperparameters
+
+ACT, the camera SAC policy, and the switch are trained separately. The figure lines up the settings they share. A dash marks a setting used only by the reinforcement-learning models.
+
+![Training hyperparameters for ACT, SAC, and the switch](figures/hyperparameters.png)
+
 ## 3. Train the switch
 
 The following example uses the ACT checkpoint in the parent workspace.
@@ -51,7 +57,7 @@ python train_switch.py \
   --episodes 300 --max-steps 100 --expert-cost 0.05
 ```
 
-ACT and its vision encoder remain frozen. Double DQN learns to choose one ACT action or a five-action deterministic expert intervention. Rewards are +1 for confirmed placement, -1 for failure at the 100-action horizon, -0.05 per expert chunk, and -0.001 per simulator action. Add `--max-expert-chunks 8` to impose a hard episode budget.
+ACT and its vision encoder remain frozen. Double DQN learns to choose one ACT action or a five-action deterministic expert intervention. Rewards are +1 for confirmed placement, -1 for failure at the 100-action horizon, -0.05 per expert chunk, and -0.001 per simulator action. Add `--max-expert-chunks 8` to impose a hard episode budget. The figure above lists the settings used for the reported switches.
 
 Switch checkpoints are saved under `switch_rl_runs/` and embed their frozen ACT weights. To evaluate on fresh seeds, use the following command with your actual run path.
 
