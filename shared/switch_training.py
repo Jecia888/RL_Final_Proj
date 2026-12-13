@@ -9,6 +9,7 @@ from collections import deque
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import time
 import warnings
 
 import gymnasium as gym
@@ -19,6 +20,7 @@ from torch.nn import functional as F
 
 from shared.act_runtime import ACTController, step_env
 from shared.recovery import RecoveryController
+from shared.rl_policy import FrozenSAC
 from shared.simulator import GripperHold, reset_scene
 from shared.act_training import ACTPolicy, choose_device
 
@@ -50,8 +52,8 @@ def load_act(checkpoint, device):
 
 
 class SwitchEnvironment:
-    def __init__(self, model, config, device, settings, render=False):
-        if settings.get("camera_setup") != "act_collection_v1":
+    def __init__(self, model, config, device, settings, render=False, sac: FrozenSAC | None = None):
+        if sac is None and settings.get("camera_setup") != "act_collection_v1":
             warnings.warn(
                 "This switch was trained with the old, mismatched side camera. "
                 "Using the ACT collection camera now; retrain the switch for this view.",
@@ -63,16 +65,21 @@ class SwitchEnvironment:
             render_distance=0.65, render_yaw=0, render_pitch=0,
         ).unwrapped
         self.model, self.config, self.device = model, config, device
+        self.sac = sac
         self.settings = settings
         self.history = deque(maxlen=HISTORY)
-        cameras = config.get("cameras", ["side", "gripper"])
-        # Per-camera embedding, robot state, hold, ACT proposal, and task counters.
-        self.input_size = HISTORY * (len(cameras) * config["hidden"] + 15)
+        if sac is None:
+            cameras = config.get("cameras", ["side", "gripper"])
+            # Per-camera embedding, robot state, hold, ACT proposal, and task counters.
+            self.input_size = HISTORY * (len(cameras) * config["hidden"] + 15)
+        else:
+            # Policy state and goal, gripper hold, proposed action, and task counters.
+            self.input_size = HISTORY * (sac.embed_dim + 8)
 
     def reset(self, seed):
         self.obs = reset_scene(self.env, seed=seed)
         self.hold = GripperHold()
-        self.act = ACTController(self.model, self.config, self.device)
+        self.act = None if self.sac else ACTController(self.model, self.config, self.device)
         self.expert = RecoveryController()
         self.step = self.streak = self.expert_chunks = self.expert_actions = 0
         self.last_expert_step = 0
@@ -84,16 +91,24 @@ class SwitchEnvironment:
         return limit is None or self.expert_chunks < limit
 
     def features(self):
-        self.proposal, images, _, _ = self.act.action(self.env, self.obs, self.hold, self.step)
-        with torch.inference_mode():
-            tokens = self.model.cameras(images)
-            embedding = tokens.reshape(1, images.shape[1], 9, -1).mean(dim=2).flatten().cpu().numpy()
         horizon = self.settings["max_steps"]
         limit = self.settings["max_expert_chunks"]
         remaining = 1.0 if limit is None else max(0, limit - self.expert_chunks) / limit
-        frame = np.r_[embedding, self.obs["observation"][:7], float(self.hold.active),
-                      self.proposal, self.step / horizon,
-                      (self.step - self.last_expert_step) / horizon, remaining].astype(np.float32)
+        counters = np.array([
+            self.step / horizon,
+            (self.step - self.last_expert_step) / horizon,
+            remaining,
+        ], dtype=np.float32)
+        if self.sac is not None:
+            self.proposal, embedding = self.sac.proposal_and_embed(self.obs, self.env)
+            frame = np.r_[embedding, float(self.hold.active), self.proposal, counters].astype(np.float32)
+        else:
+            self.proposal, images, _, _ = self.act.action(self.env, self.obs, self.hold, self.step)
+            with torch.inference_mode():
+                tokens = self.model.cameras(images)
+                embedding = tokens.reshape(1, images.shape[1], 9, -1).mean(dim=2).flatten().cpu().numpy()
+            frame = np.r_[embedding, self.obs["observation"][:7], float(self.hold.active),
+                          self.proposal, counters].astype(np.float32)
         if not np.isfinite(frame).all():
             raise ValueError("Nonfinite switch observation")
         if not self.history:
@@ -119,7 +134,8 @@ class SwitchEnvironment:
         discounted_reward = total_reward = -penalty
         if choice:
             self.expert_chunks += 1
-            self.act.pending.clear()
+            if self.act is not None:
+                self.act.pending.clear()
             if expert_commands is None:
                 self.expert.plan(self.env, self.obs)
         duration = 0
@@ -145,7 +161,8 @@ class SwitchEnvironment:
                 break
         if choice:
             self.last_expert_step = self.step
-            self.act.pending.clear()
+            if self.act is not None:
+                self.act.pending.clear()
         next_state = np.zeros(self.input_size, dtype=np.float32) if done else self.features()
         return next_state, discounted_reward, total_reward, done, duration
 
@@ -202,13 +219,33 @@ def evaluate(environment, network, seeds, device):
             "mean_return": float(np.mean([row["return"] for row in rows])), "episodes": rows}
 
 
+def load_base(act_checkpoint, device):
+    """Return the frozen base policy, its config, and a SAC controller when needed."""
+    if act_checkpoint.get("kind") == "sac":
+        sac = FrozenSAC(Path(act_checkpoint["model_path"]), device)
+        return sac.model.policy, act_checkpoint["config"], sac
+    model, config = load_act(act_checkpoint, device)
+    return model, config, None
+
+
 def save_checkpoint(path, network, act_checkpoint, settings, input_size, episode):
+    if act_checkpoint.get("kind") == "sac":
+        stored_act = {"kind": "sac", "model_path": act_checkpoint["model_path"], "config": act_checkpoint["config"]}
+    else:
+        stored_act = {"model": act_checkpoint["model"], "config": act_checkpoint["config"]}
     temporary = path.with_suffix(".tmp")
     torch.save({"kind": "manual_recovery_double_dqn", "network": network.state_dict(),
-                "act": {"model": act_checkpoint["model"], "config": act_checkpoint["config"]},
+                "act": stored_act,
                 "settings": settings, "input_size": input_size, "episode": episode,
                 "expert_steps": EXPERT_STEPS, "history": HISTORY}, temporary)
-    temporary.replace(path)
+    for attempt in range(10):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.25 * (attempt + 1))
 
 
 def main():
@@ -270,12 +307,20 @@ def main():
         act_path = args.checkpoint or (max(paths, key=lambda path: path.stat().st_mtime) if paths else None)
         if act_path is None or not act_path.is_file():
             parser.error("Provide an existing --checkpoint")
-        act_checkpoint = torch.load(act_path, map_location="cpu", weights_only=False)
         settings = {key: getattr(args, key) for key in ("max_steps", "expert_cost", "step_cost", "gamma", "max_expert_chunks")}
         settings["act_source"] = str(act_path.resolve())
-        settings["camera_setup"] = "act_collection_v1"
-    model, config = load_act(act_checkpoint, device)
-    environment = SwitchEnvironment(model, config, device, settings, render=args.render and bool(saved))
+        if act_path.suffix == ".zip":
+            act_checkpoint = {"kind": "sac", "model_path": str(act_path.resolve()), "config": {"base": "sac"}}
+            settings["base"] = "sac"
+            settings["camera_setup"] = "state_sac_v1"
+        else:
+            act_checkpoint = torch.load(act_path, map_location="cpu", weights_only=False)
+            settings["camera_setup"] = "act_collection_v1"
+    model, config, sac = load_base(act_checkpoint, device)
+    if sac is not None and sac.camera and not saved:
+        settings["base"] = "asymmetric"
+        settings["camera_setup"] = "asymmetric_side_v1"
+    environment = SwitchEnvironment(model, config, device, settings, render=args.render and bool(saved), sac=sac)
     output = args.output or ROOT / "switch_rl_runs" / datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     output.mkdir(parents=True, exist_ok=False)
     try:
@@ -295,7 +340,13 @@ def main():
         updates = 0
         (output / "config.json").write_text(json.dumps({**vars(args), "settings": settings,
                                                       "expert_steps": EXPERT_STEPS}, default=str, indent=2) + "\n")
-        print(f"Output: {output}\nFrozen ACT; expert chunk = 5; cost = {settings['expert_cost']}", flush=True)
+        if sac is not None and sac.camera:
+            base_name = "Frozen camera SAC"
+        elif sac is not None:
+            base_name = "Frozen SAC"
+        else:
+            base_name = "Frozen ACT"
+        print(f"Output: {output}\n{base_name}; expert chunk = 5; cost = {settings['expert_cost']}", flush=True)
         for episode in range(1, args.episodes + 1):
             state = environment.reset(args.train_seed + episode - 1)
             progress = min(1.0, (episode - 1) / max(1, args.episodes * 0.7))

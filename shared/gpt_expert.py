@@ -79,13 +79,25 @@ class RecoveryAgent(LLMAgentPolicy):
 
 class GPTExpert:
     def __init__(self, model, max_calls=30, timeout=60.0):
-        if not os.environ.get("OPENAI_API_KEY"):
-            raise ValueError("Set OPENAI_API_KEY before deploying --expert gpt")
+        openrouter = bool(os.environ.get("OPENROUTER_API_KEY"))
+        openai = bool(os.environ.get("OPENAI_API_KEY"))
+        if not openrouter and not openai:
+            raise ValueError(
+                "Set OPENROUTER_API_KEY or OPENAI_API_KEY before deploying --expert gpt"
+            )
+        # OpenRouter speaks chat completions and keeps the provider/model id.
+        # A direct OpenAI key uses the Responses API instead.
+        route = (
+            {"wire": "chat", "base_url": "https://openrouter.ai/api/v1", "api_key_env": "OPENROUTER_API_KEY"}
+            if openrouter
+            else {"wire": "responses"}
+        )
         self.model = model
         self.max_calls = max_calls
         self.policy = RecoveryAgent(
-            model=model, wire="responses", images="always", wire_capture=False,
+            model=model, images="always", wire_capture=False,
             max_llm_calls=max_calls, max_retries=1, timeout_s=timeout,
+            **route,
             eval_notes=(
                 "You provide short recovery interventions for an ACT controller. "
                 "ACT may move the robot between your interventions. Use the current "

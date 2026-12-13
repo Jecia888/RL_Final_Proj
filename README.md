@@ -81,6 +81,10 @@ python deploy.py --mode expert-act \
 
 The expert plans recovery from the current robot/cube state and uses exact cube/goal coordinates and finger contacts. It executes five actions per intervention, ending early if the task succeeds or reaches the horizon. The learned switch may request consecutive expert chunks.
 
+Seed 5012 is one recorded case. ACT alone reaches the 100-step horizon without placing the cube. The switch calls recovery twice, outlined in orange, and places the cube at step 72.
+
+![Seed 5012. Left: ACT fails. Right: the switch places the cube after two recovery chunks.](figures/seed_gifs/seed_5012_act_fail_switch_ok.gif)
+
 ### GPT expert
 
 Install the optional agent dependencies into the environment used for deployment, and set `OPENAI_API_KEY` in that shell.

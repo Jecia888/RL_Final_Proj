@@ -1,0 +1,933 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{times}
+
+% numbers option provides compact numerical references in the text. 
+\usepackage[numbers]{natbib}
+\usepackage{multicol}
+\usepackage[bookmarks=true]{hyperref}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\pdfinfo{
+   /Author (Homer Simpson)
+   /Title  (Robots: Our new overlords)
+   /CreationDate (D:20101201120000)
+   /Subject (Robots)
+   /Keywords (Robots;Overlords)
+}
+
+\begin{document}
+
+% paper title
+\title{Learning When to Reason: Cost-Aware Coordination of Foundation Models and Imitation Policies for Robotic Manipulation}
+
+% You will get a Paper-ID when submitting a pdf file to the conference system
+\author{Jecia Mao and Hongyu Zhao}
+
+%\author{\authorblockN{Michael Shell}
+%\authorblockA{School of Electrical and\\Computer Engineering\\
+%Georgia Institute of Technology\\
+%Atlanta, Georgia 30332--0250\\
+%Email: mshell@ece.gatech.edu}
+%\and
+%\authorblockN{Homer Simpson}
+%\authorblockA{Twentieth Century Fox\\
+%Springfield, USA\\
+%Email: homer@thesimpsons.com}
+%\and
+%\authorblockN{James Kirk\\ and Montgomery Scott}
+%\authorblockA{Starfleet Academy\\
+%San Francisco, California 96678-2391\\
+%Telephone: (800) 555--1212\\
+%Fax: (888) 555--1212}}
+
+
+% avoiding spaces at the end of the author lines is not a problem with
+% conference papers because we don't use \thanks or \IEEEmembership
+
+
+% for over three affiliations, or if they all won't fit within the width
+% of the page, use this alternative format:
+% 
+%\author{\authorblockN{Michael Shell\authorrefmark{1},
+%Homer Simpson\authorrefmark{2},
+%James Kirk\authorrefmark{3}, 
+%Montgomery Scott\authorrefmark{3} and
+%Eldon Tyrell\authorrefmark{4}}
+%\authorblockA{\authorrefmark{1}School of Electrical and Computer Engineering\\
+%Georgia Institute of Technology,
+%Atlanta, Georgia 30332--0250\\ Email: mshell@ece.gatech.edu}
+%\authorblockA{\authorrefmark{2}Twentieth Century Fox, Springfield, USA\\
+%Email: homer@thesimpsons.com}
+%\authorblockA{\authorrefmark{3}Starfleet Academy, San Francisco, California 96678-2391\\
+%Telephone: (800) 555--1212, Fax: (888) 555--1212}
+%\authorblockA{\authorrefmark{4}Tyrell Inc., 123 Replicant Street, Los Angeles, California 90210--4321}}
+
+
+\maketitle
+
+\IEEEpeerreviewmaketitle
+
+\section{Introduction}
+
+Imitation learning has emerged as an effective approach to 
+robotic manipulation, enabling robots to acquire complex 
+behaviors directly from human demonstrations. Action Chunking 
+with Transformers (ACT)~\cite{zhao2023act} addresses the 
+temporal nature of manipulation by predicting sequences of 
+future actions rather than individual control commands. 
+Although this approach enables efficient execution of learned 
+behaviors, imitation policies remain susceptible to 
+distribution shift and compounding errors when encountering 
+states that are underrepresented in their training 
+data~\cite{ross2011reduction}.
+
+Multimodal foundation models offer a complementary
+approach to robotic control by interpreting visual
+observations in the context of task objectives. Prior
+work on language-model-based robotics has demonstrated
+the use of environmental feedback in planning
+~\cite{huang2023inner} and reasoning about execution
+failures~\cite{liu2023reflect}. However, the inference
+overhead of large reasoning models can make continuous
+model-based control inefficient, particularly when
+routine manipulation can already be performed by an
+imitation policy. This raises a fundamental question: 
+\emph{when should a robot continue executing a learned 
+behavior, and when should it invest additional computational 
+resources in reasoning about its next action?}
+
+Motivated by prior work on budget-aware expert 
+intervention~\cite{hoque2022thrifty}, we propose a hybrid 
+control framework that combines imitation learning, 
+foundation-model-based recovery, and reinforcement learning (RL). 
+A pretrained ACT policy performs routine manipulation, 
+while a lightweight RL switching policy determines when 
+to continue nominal execution or temporarily delegate 
+control to a recovery controller. Rather than learning 
+manipulation from scratch, the switching policy learns 
+to allocate control by balancing the expected improvement 
+in task performance against the cost of intervention. 
+We formulate this problem as a semi-Markov decision 
+process~\cite{sutton1999between} and employ Double Deep 
+Q-Learning~\cite{vanhasselt2016double} to accommodate 
+controller choices with different execution durations.
+
+To avoid repeated foundation model inference during RL training, 
+we additionally investigate whether intervention decisions 
+learned with an inexpensive deterministic recovery 
+controller can transfer to a foundation-model-based controller 
+at deployment. 
+
+Using a simulated Franka Panda pick-and-place environment, 
+this work investigates whether selective reasoning can 
+improve the reliability of imitation-based manipulation 
+while reducing the inference overhead associated with 
+continuous foundation-model-based control.
+
+\section{Background and Related Work}
+
+\subsection{Action Chunking with Transformers}
+
+Action Chunking with Transformers (ACT), introduced by 
+Zhao et al.~\cite{zhao2023act}, addresses the challenge 
+of learning temporally coherent manipulation behaviors 
+from human demonstrations. While conventional behavioral 
+cloning predicts individual actions, ACT learns a 
+conditional distribution over sequences of future actions. 
+Given an observation $o_t$ consisting of multi-view 
+RGB images and robot proprioception, the policy predicts 
+an action chunk of length $k$:
+
+\begin{equation}
+    \hat{\mathbf{A}}_t
+    = \pi_\theta(o_t,z)
+    = [\hat{a}_t,\ldots,\hat{a}_{t+k-1}],
+\end{equation}
+
+where $z$ is a latent variable representing variations 
+in demonstrated behavior. By modeling consecutive actions 
+jointly, ACT reduces the effective decision horizon 
+and captures temporal dependencies that would otherwise 
+be difficult to learn through independent action 
+predictions.
+
+To accommodate variability in human demonstrations, 
+ACT adopts a conditional variational autoencoder (CVAE) 
+with a Transformer-based decoder. During training, 
+the latent encoder infers a distribution over $z$ from 
+the demonstrated action sequence $\mathbf{A}_t$ and 
+robot configuration $q_t$. The policy is optimized 
+through an action reconstruction objective regularized 
+by the KL divergence between the inferred latent 
+distribution and a standard Gaussian prior:
+
+\begin{equation}
+\begin{aligned}
+    \mathcal{L}_{\mathrm{ACT}}
+    ={}& \frac{1}{k}\sum_{i=0}^{k-1}
+    \|a_{t+i}-\hat{a}_{t+i}\|_1 \\
+    &+\beta D_{\mathrm{KL}}
+    \left(q_\phi(z\mid q_t,\mathbf{A}_t)
+    \,\|\,\mathcal{N}(0,I)\right).
+\end{aligned}
+\end{equation}
+
+At inference, the latent variable is set to the prior 
+mean, and the policy generates action chunks from 
+current observations. To reconcile temporal consistency 
+with responsiveness, ACT further introduces temporal 
+ensembling, which combines overlapping predictions 
+for the same timestep through exponential weighting. 
+Together, action chunking and temporal ensembling allow 
+the policy to maintain coherent behavior while 
+incorporating new observations during execution. 
+The original study demonstrated the effectiveness of 
+this approach across both simulated and real-world 
+fine-grained manipulation tasks~\cite{zhao2023act}.
+
+
+\subsection{Limitations of Imitation-Based Control}
+
+Despite the improvements introduced by action chunking, 
+ACT remains fundamentally an imitation-based policy. 
+Its ability to respond to execution failures depends 
+on the recovery behaviors represented in its training 
+demonstrations and its generalization to previously 
+unseen states. This limitation is closely related to 
+the distribution shift problem in behavioral cloning, 
+where prediction errors alter subsequent observations 
+and may progressively drive the robot away from the 
+demonstrated state distribution~\cite{ross2011reduction}.
+
+Interactive imitation learning methods such as DAgger
+~\cite{ross2011reduction} address this problem by 
+collecting additional expert demonstrations on states 
+encountered during autonomous execution. However, 
+improving the nominal policy through additional data 
+collection does not necessarily eliminate the need 
+for runtime recovery.
+
+In our preliminary observations, ACT occasionally 
+approaches the target object without completing the 
+grasp, leaving the robot stalled despite having 
+successfully executed the preceding motion. This 
+illustrates an important distinction between generating 
+locally plausible actions and reasoning about whether 
+those actions have achieved their intended outcomes. 
+Rather than attempting to encode every possible 
+recovery behavior into the imitation policy, an 
+alternative is to complement it with a separate 
+controller capable of interpreting execution outcomes 
+and generating corrective actions.
+
+
+\subsection{Foundation Models for Recovery and Policy Switching}
+
+Prior work on language models provides a basis for
+foundation-model-based recovery. Inner Monologue
+~\cite{huang2023inner} incorporates environmental 
+feedback into language-based robotic planning, while 
+REFLECT~\cite{liu2023reflect} uses structured summaries 
+of robot experiences to reason about execution failures 
+and generate recovery plans. These approaches suggest 
+that reasoning-based controllers can complement 
+learned manipulation policies by interpreting task 
+progress beyond individual action predictions.
+
+However, the flexibility of foundation-model-based
+control can come with additional inference overhead. 
+For manipulation tasks in which most actions can be 
+reliably executed by an imitation policy, continuously 
+invoking a reasoning model may introduce unnecessary 
+computational costs. The resulting challenge is 
+therefore not only how to recover from failures, but 
+also how to determine when recovery is worth invoking.
+
+Selective intervention has previously been explored 
+in interactive imitation learning, where methods such 
+as ThriftyDAgger~\cite{hoque2022thrifty} balance the 
+benefits of expert supervision against intervention 
+budgets. More recent approaches, including 
+SWAP~\cite{das2026swap} and 
+AsyncMixVLA~\cite{das2026asyncmixvla}, investigate 
+dynamic control allocation between heterogeneous 
+robotic policies.
+
+Building on these directions, our work investigates 
+cost-aware intervention between a task-specific 
+imitation policy and a foundation-model-based recovery
+controller. 
+Rather than modifying the nominal policy or invoking 
+the foundation model at every timestep, we learn a separate 
+switching policy that estimates the expected utility 
+of transferring control. Furthermore, we investigate 
+whether intervention decisions can be learned using 
+an inexpensive surrogate recovery controller, thereby 
+separating the cost of learning when assistance is 
+needed from the cost of providing that assistance.
+
+\section{Proposed Method}
+
+\subsection{System Overview}
+
+We establish a simulated robotic manipulation environment
+using a Franka Panda robot in \texttt{PandaPickAndPlace-v3},
+where the robot is tasked with grasping a cube and
+transporting it to a designated target location. As shown
+in Fig.~\ref{fig:simulation_setup}, two RGB cameras provide
+complementary visual observations: a stationary side-view
+camera captures the global spatial configuration of the
+robot and its workspace, while a wrist-mounted camera
+provides a local perspective of gripper--object
+interactions.
+
+We first collect manipulation demonstrations and train
+an ACT policy using visual and proprioceptive observations.
+Building upon this pretrained policy, we introduce a
+hybrid control framework consisting of a nominal imitation
+policy $\pi_{\mathrm{ACT}}$, a recovery controller
+$\pi_{\mathrm{rec}}$, and a learned switching policy
+$\mu_\theta$. Rather than modifying the nominal policy
+through further training, we freeze ACT and learn a
+separate policy responsible for allocating control.
+
+At each decision point, the switching policy determines
+whether to continue nominal execution or temporarily
+delegate control to the recovery controller. This
+hierarchical formulation separates manipulation learning
+from control allocation, reducing the reinforcement
+learning problem to discrete controller selection
+while retaining the manipulation capabilities acquired
+through imitation learning.
+
+
+\subsection{Nominal and Recovery Controllers}
+
+The nominal controller generates action chunks from
+the current visual and proprioceptive observations.
+Although ACT predicts multiple future actions, the
+switching policy reassesses controller selection after
+each individual nominal action, allowing recovery
+to be initiated before the predicted chunk is completed.
+
+In contrast, the recovery controller executes a sequence
+of five actions per intervention. The intended deployment
+controller uses a multimodal foundation model to interpret
+visual observations in the context of the task and generate
+explicit robot commands. In this work, the model serves
+as a vision-language reasoning module rather than a
+robot-action-trained policy.
+Executing multiple actions per intervention amortizes
+the inference overhead across several control steps.
+Both controllers operate through a common four-dimensional
+action interface, with each action bounded within
+$[-1,1]^4$.
+
+Directly training the switching policy with a foundation
+model would require repeated inference throughout
+reinforcement learning. To avoid this expense, we employ a deterministic
+recovery controller as a training surrogate. Given
+privileged simulator information, including object
+positions, target coordinates, and finger contacts,
+the surrogate generates corrective actions according
+to the current manipulation state.
+
+The surrogate provides an inexpensive mechanism for
+learning intervention decisions without requiring
+foundation model inference during training. At deployment, the same
+switching interface accepts action sequences generated
+by a foundation model, enabling investigation of whether learned
+intervention decisions transfer between recovery
+controllers without additional training.
+
+To ensure consistency during controller handover,
+cached ACT predictions are discarded before and after
+each recovery intervention. When nominal execution
+resumes, ACT generates actions conditioned on the
+updated observations rather than continuing a previously
+predicted trajectory.
+
+
+\subsection{Semi-Markov Decision Process}
+
+Since the two controllers operate over different
+execution horizons, we formulate control allocation
+as a semi-Markov decision process
+(SMDP)~\cite{sutton1999between}. Let $t_k$ denote the
+simulator timestep at the $k$-th switching decision.
+The switching action $u_k \in \{0,1\}$ selects either
+nominal execution or recovery, with duration
+
+\begin{equation}
+    d(u_k)=
+    \begin{cases}
+        1, & u_k=0 \quad (\mathrm{ACT}),\\
+        5, & u_k=1 \quad (\mathrm{Recovery}).
+    \end{cases}
+    \label{eq:switch_duration}
+\end{equation}
+
+The subsequent switching decision occurs at
+$t_{k+1}=t_k+d_k$, where $d_k$ is the actual execution
+duration, accounting for possible early episode
+termination.
+
+\paragraph{Observation Representation.}
+
+To avoid training an additional visual encoder,
+we reuse the pretrained visual representations of ACT.
+For each camera $c$, its nine spatial feature tokens
+are average-pooled to obtain a compact embedding:
+
+\begin{equation}
+    v_t^c =
+    \frac{1}{9}\sum_{j=1}^{9}
+    F_\psi(I_t^c)_j,
+    \label{eq:visual_features}
+\end{equation}
+
+where $F_\psi$ denotes the frozen ACT visual encoder
+and $I_t^c$ is the corresponding RGB image. Features
+from the side and wrist cameras are pooled independently
+and concatenated with robot state information.
+
+The switching observation is defined as
+
+\begin{equation}
+    x_k =
+    [v_k^{s},v_k^{w},p_k,g_k,
+    \hat{a}_k^{\mathrm{ACT}},\tau_k,\delta_k,b_k],
+    \label{eq:switch_observation}
+\end{equation}
+
+where $v_k^{s}$ and $v_k^{w}$ are the side-view and
+wrist-view embeddings, $p_k \in \mathbb{R}^{7}$ is
+the robot state vector, $g_k$ indicates the gripper-hold
+state, and $\hat{a}_k^{\mathrm{ACT}}$ is the action
+proposed by ACT. The remaining variables encode normalized
+episode progress, elapsed simulator steps since the
+previous intervention, and the remaining intervention
+budget, respectively.
+
+Including the proposed ACT action allows the switching
+policy to evaluate the intended behavior of the nominal
+controller in addition to the current observations.
+To capture temporal patterns such as stagnation and
+repeated ineffective actions, we concatenate the four
+most recent switching observations:
+
+\begin{equation}
+    h_k = [x_{k-3},x_{k-2},x_{k-1},x_k].
+    \label{eq:observation_history}
+\end{equation}
+
+This finite observation history serves as an approximate
+information state for decision-making under partial
+observability.
+
+\paragraph{Reward Formulation.}
+
+The switching policy is trained to maximize task
+success while minimizing unnecessary interventions
+and prolonged execution. The primitive reward at
+each simulator step is defined as
+
+\begin{equation}
+    r_t = -\lambda_s +
+    \begin{cases}
+        +1, & \text{successful termination},\\
+        -1, & \text{unsuccessful termination},\\
+         0, & \text{otherwise}.
+    \end{cases}
+    \label{eq:primitive_reward}
+\end{equation}
+
+Task completion is confirmed when the success condition
+is maintained for five consecutive simulator steps,
+while failure is assigned when the episode reaches
+the action horizon without confirmed success.
+
+An additional penalty $\lambda_e$ is incurred for
+each recovery intervention. The discounted reward
+associated with a switching decision is therefore
+
+\begin{equation}
+    R_k =
+    \sum_{i=0}^{d_k-1}\gamma^i r_{t_k+i}
+    -\lambda_e u_k,
+    \label{eq:smdp_reward}
+\end{equation}
+
+where $\gamma$ is the discount factor. The intervention
+penalty is incurred once per recovery chunk rather than
+once per recovery action. Consecutive recovery chunks
+are permitted, with each incurring a separate penalty.
+
+The default reward configuration uses
+$\lambda_s=0.001$, $\lambda_e=0.05$, and an episode
+horizon of 100 simulator actions. An optional hard
+intervention budget further constrains recovery usage.
+The intervention penalty serves as a proxy for reasoning
+cost, encouraging selective recovery without explicitly
+optimizing measured inference latency or monetary expense.
+
+
+\subsection{Reinforcement Learning for Control Allocation}
+
+We employ Double Deep Q-Networks
+(Double DQN)~\cite{mnih2015human,vanhasselt2016double}
+to learn the switching policy. Given the observation
+history $h_k$, a lightweight multilayer perceptron
+estimates the expected return associated with each
+controller:
+
+\begin{equation}
+    Q_\theta(h_k) =
+    [Q_\theta(h_k,0),Q_\theta(h_k,1)].
+\end{equation}
+
+The network consists of two fully connected hidden
+layers of 128 units with ReLU activations and layer
+normalization after the first layer. Only the switching
+network is optimized during reinforcement learning;
+the pretrained ACT policy and its visual encoder
+remain frozen.
+
+Each switching transition is stored in an experience
+replay buffer, including the observation history,
+selected controller, discounted reward, subsequent
+observation, termination indicator, and execution
+duration. To account for the unequal durations of
+controller choices, we modify the standard Double DQN
+update using duration-dependent discounting. The online
+network selects the next controller according to
+
+\begin{equation}
+    u_{k+1}^{*} =
+    \arg\max_{u\in\mathcal{U}_{k+1}}
+    Q_\theta(h_{k+1},u),
+\end{equation}
+
+where $\mathcal{U}_{k+1}$ denotes the available controller
+choices. A separate target network evaluates the
+selected action, yielding the temporal-difference target
+
+\begin{equation}
+    y_k =
+    R_k + (1-D_k)\gamma^{d_k}
+    Q_{\bar{\theta}}(h_{k+1},u_{k+1}^{*}),
+    \label{eq:duration_aware_ddqn}
+\end{equation}
+
+where $D_k$ indicates episode termination and
+$\bar{\theta}$ denotes the target network parameters.
+The factor $\gamma^{d_k}$ ensures that future returns
+are discounted according to elapsed simulator actions
+rather than the number of switching decisions.
+When the intervention budget is exhausted, recovery
+is masked during both action selection and target
+computation.
+
+The switching network is optimized using the Huber
+loss over transitions sampled from the replay buffer:
+
+\begin{equation}
+    \mathcal{L}(\theta) =
+    \mathbb{E}_{\mathcal{D}}
+    \left[
+    \ell_{\mathrm{Huber}}
+    \left(Q_\theta(h_k,u_k)-y_k\right)
+    \right].
+\end{equation}
+
+During training, an $\epsilon$-greedy exploration
+strategy is biased toward nominal execution. When
+exploring, the agent selects recovery with a probability
+of 0.1, encouraging experience collection from states
+naturally encountered during ACT execution.
+
+At deployment, control is allocated greedily according
+to the learned Q-values. The relative utility of
+intervention can be expressed as
+
+\begin{equation}
+    \Delta Q(h_k) =
+    Q_\theta(h_k,1)-Q_\theta(h_k,0).
+    \label{eq:intervention_advantage}
+\end{equation}
+
+A positive $\Delta Q(h_k)$ indicates that recovery
+is expected to provide a higher return than continued
+nominal execution. Consequently, rather than explicitly
+predicting whether ACT will fail, the switching policy
+learns whether intervention is expected to improve
+the downstream task outcome sufficiently to justify
+its associated cost.
+
+\section{Experimental Setup}
+\subsection{Simulation Environment}
+
+We use \texttt{PandaPickAndPlace-v3} from
+panda-gym~\cite{gallouedec2021pandagym}, a Gymnasium
+benchmark simulated in PyBullet with a Franka Emika Panda.
+Pick-and-place is a useful task for a switching controller
+because a completed episode is a sequence of distinct
+stages: approach the object, close the fingers, lift,
+carry, and release. A frozen policy can execute part of
+that sequence and still fail the placement, which is the
+situation in which a second controller has something to
+contribute. The same scene also supports the rest of the
+method. PyBullet can roll out hundreds of training
+episodes while rendering a camera at every control step,
+and it exposes the cube pose, the goal, and the finger
+state that the scripted recovery surrogate and the SAC
+critic read. The deployed policies and the foundation
+model do not need that state. They issue commands in the
+environment's end-effector action, a vector in
+$[-1,1]^4$. The first three components request a
+displacement of at most 5\,cm, and the last component
+opens or closes the parallel gripper. Inverse kinematics
+turns each command into joint targets, and the simulator
+advances 40\,ms per action. ACT, the camera SAC, the
+surrogate, and the foundation model all write this same
+command, so the switch chooses a controller inside one
+action interface.
+
+The workspace is a table of 1.1\,m by 0.7\,m and a cube
+of side 4\,cm. At every reset the cube is placed
+uniformly in a 30\,cm square on the table, and the goal
+is drawn from the same square, so a policy cannot
+memorize one layout. In the published task a fraction of
+goals lie above the table, and an episode ends at the
+first step on which the cube center is within 5\,cm of
+the goal. We pin every goal to the height of the cube
+center and keep the episode running until the placement
+is stable. Success requires the cube center to stay
+within 5\,cm of the goal, no higher than 5\,cm above the
+table, with the gripper open, for five consecutive
+control steps. That rule asks for a cube that has been
+set down and released, which is the outcome the recovery
+controller is meant to secure. Fig.~\ref{fig:simulation_setup} shows the workspace.
+Two RGB cameras observe the scene. A fixed side camera
+looks across the
+workspace from 0.65\,m away, with a 60$^\circ$ field of
+view, so the arm, the cube, and the goal marker appear
+in one frame. A wrist-mounted camera with a wide field
+of view looks from the hand toward the table, where the
+fingers and the cube remain visible after the hand has
+occluded them from the side. ACT is trained on both
+views. The SAC actor uses the side view, with the goal
+drawn into the image as a marker.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{simulation_setup.png}
+\caption{Simulation setup for the pick-and-place task.
+The Franka Panda operates over the table, with the cube
+and the goal in the workspace observed by the side and
+wrist cameras.}
+\label{fig:simulation_setup}
+\end{figure}
+
+\subsection{Baselines and Evaluation Metrics}
+
+An episode succeeds when the cube stays on the table,
+within 5\,cm of the goal, with the gripper open, for five
+consecutive steps. ACT and both switches are evaluated for
+100 episodes with seeds 5000 through 5099 and a horizon of
+100 simulator steps. SAC is the camera actor-critic saved
+after 280{,}000 training steps. Its reported evaluation is
+100 episodes with seeds 0 through 99 and the 50-step
+horizon of the training environment. Its actor reads the
+side-camera image, a goal marker painted from the target
+coordinates, and the gripper state. Each switch is the
+Double DQN trained for that base policy with the
+deterministic recovery surrogate. At the evaluation
+reported here, Astra supplies the five-action recovery
+chunks and the switch is not retrained. A controller that
+calls the foundation model on every step is not included.
+
+\section{Results and Discussion}
+\subsection{Manipulation Performance}
+
+Table~\ref{tab:baselines} and Fig.~\ref{fig:baseline_success}
+report placement success. ACT succeeds on 44 of 100
+episodes. Every ACT failure runs to the 100-step horizon,
+so an unsuccessful episode is a timeout. Successful ACT
+episodes take 58.9 steps on average (median 66, range
+5--84). The learned switch with Astra raises ACT from 44 to 58
+successful episodes, a 31.8\% improvement.
+Fig.~\ref{fig:baseline_success} marks that gain.
+Successful switched episodes take 64.0 steps (median
+68), longer on average than the episodes ACT already
+finished.
+
+SAC, at the 280{,}000-step checkpoint, succeeds on 47 of
+100 episodes. Successful episodes take 19.8 steps on
+average (median 19, range 6--40), and the other 53
+episodes run to the 50-step horizon. The mean length over
+all SAC episodes is 35.8 steps. On 42 of the 53 failures
+the cube is still within 5\,cm of the goal at the last
+step, so those episodes reach the goal region and do not
+hold the open-gripper condition for five steps. The
+switch trained on this checkpoint raises the rate from
+47 to 62 successful episodes, a 31.9\% improvement, again
+marked in Fig.~\ref{fig:baseline_success}. Successful
+switched episodes take 27.8 steps.
+Fig.~\ref{fig:success_length} shows that SAC finishes a
+placement in about a third of the time taken by ACT.
+Adding the switch lengthens the successful episodes of
+both policies.
+
+\begin{table}[t]
+\centering
+\caption{Placement over 100 episodes. ACT and both switches
+use seeds 5000--5099 and a horizon of 100. SAC is the
+280{,}000-step checkpoint on seeds 0--99 with a horizon of
+50. Steps are the mean episode length. On success is the
+mean length of episodes that place the cube. Recovery is
+the fraction of simulator steps executed by Astra.}
+\label{tab:baselines}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Method & Success & Steps & On success & Recovery \\
+\midrule
+ACT & 44/100 & 81.9 & 58.9 & -- \\
+SAC & 47/100 & 35.8 & 19.8 & -- \\
+ACT + switch & 58/100 & 79.1 & 64.0 & 10.4\% \\
+SAC + switch & 62/100 & 55.2 & 27.8 & 10.9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/baseline_success.pdf}
+\caption{Placement success with and without the learned
+switch. ACT rises from 44 to 58. SAC rises from 47 to 62.
+Both switches are deployed with Astra.}
+\label{fig:baseline_success}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/baseline_success_length.pdf}
+\caption{Mean length of episodes that place the cube.
+Unsuccessful ACT and switch episodes last 100 steps.
+Unsuccessful SAC episodes last 50 steps.}
+\label{fig:success_length}
+\end{figure}
+
+Table~\ref{tab:paired} pairs ACT with its switch on the
+same initial condition. The switch places the cube on 19
+episodes that ACT misses and misses 5 that ACT completes,
+a net gain of 14. Thirty-nine episodes succeed under
+both, and 37 under neither. The 47/100 SAC evaluation
+uses different seeds and a 50-step horizon, so it is not
+paired with the SAC switch.
+
+\begin{table}[t]
+\centering
+\caption{Paired ACT outcomes on seeds 5000--5099.
+``Only ACT'' succeeds under the frozen policy and fails
+under the switch. ``Only switch'' is the opposite.}
+\label{tab:paired}
+\begin{tabular}{lc}
+\toprule
+Outcome & Episodes \\
+\midrule
+Both succeed & 39 \\
+Only ACT & 5 \\
+Only switch & 19 \\
+Neither & 37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Intervention Efficiency}
+
+The inefficiency of a recovery call is the time the
+controller waits on Astra. In simulation the physics step
+is held until the response arrives, so the cube does not
+move during the wait. On a physical robot that same wait
+would pass in the scene. The object can slip, a contact
+can open, and the five commands that come back were
+chosen for a state that has already changed. The arm
+then has to catch up from a late plan.
+
+Table~\ref{tab:delay} records that wait. Over the 100
+ACT-switch episodes, Astra calls blocked for 1{,}296\,s
+in total, 13.0\,s per episode. That wait is 35.7\% of
+the episode's wall-clock time, whose mean is 36.2\,s.
+Each of the 167 calls took 7.8\,s on average. The 93
+episodes that did call Astra waited 13.9\,s. Over the
+100 SAC-switch episodes the calls blocked for 678\,s,
+6.8\,s per episode, which is 62.2\% of a mean wall-clock
+time of 10.9\,s. Each of the 125 calls took 5.4\,s. The
+75 episodes that called Astra waited 9.0\,s. The SAC
+episodes are shorter, so a call of a few seconds is a
+larger share of the run.
+
+\begin{table}[t]
+\centering
+\caption{Time blocked on Astra during the 100-episode
+switch evaluations. Wait is the mean per episode, including
+episodes with no call. Share is the sum of those waits
+divided by the sum of episode wall-clock times.}
+\label{tab:delay}
+\begin{tabular}{lcc}
+\toprule
+Method & Wait & Share of execution \\
+\midrule
+ACT + switch & 13.0\,s & 35.7\% \\
+SAC + switch & 6.8\,s & 62.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ACT switch calls Astra in 93 of 100 episodes, with a
+mean of 1.65 recovery chunks. Those calls account for 821
+of 7{,}913 simulator steps (10.4\%). The SAC switch calls
+Astra in 75 of 100 episodes, with a mean of 1.22 chunks,
+accounting for 600 of 5{,}523 simulator steps (10.9\%).
+Both policies are limited to two chunks, ten recovery
+actions, per episode. The step shares are close because
+the episodes have different lengths: the ACT system runs
+for 79.1 simulator steps on average, and the SAC system
+for 55.2. The wall-clock shares in Table~\ref{tab:delay}
+are larger than these step shares because each model call
+blocks for several seconds, while a simulator step lasts
+40\,ms.
+
+Fig.~\ref{fig:recovery_chunks} shows that the two
+switches spend that budget differently. The ACT switch
+uses both chunks on 72 episodes and none on only 7.
+The SAC switch uses none on 25 episodes and both on 47.
+Table~\ref{tab:chunks} splits the same counts by outcome.
+Of the 42 ACT-switch failures, 33 have already used both
+chunks and still time out. Of the 38 SAC-switch failures,
+32 have used both chunks. When the SAC switch succeeds,
+22 of those 62 episodes never call Astra and 25 call it
+once. When the ACT switch succeeds, 39 of 58 episodes
+still use both chunks. Astra is a late correction for the
+camera policy and a routine part of the imitation
+policy's successes.
+
+The two-chunk cap also bounds what a failure can cost.
+A timed-out episode lasts 100 steps, so ten recovery
+actions are at most 10\% of that episode. Spending the
+whole budget and still missing the horizon means the
+remaining ninety steps of the base policy did not
+finish the placement. A longer recovery would be a
+different controller, not a different reading of these
+logs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/baseline_recovery_chunks.pdf}
+\caption{Number of episodes by how many five-action Astra
+chunks the switch requested. The maximum is two.}
+\label{fig:recovery_chunks}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Recovery chunks by outcome. Each cell is an
+episode count out of 100.}
+\label{tab:chunks}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{ACT + switch} & \multicolumn{2}{c}{SAC + switch} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Chunks & Success & Failure & Success & Failure \\
+\midrule
+0 & 6 & 1 & 22 & 3 \\
+1 & 13 & 8 & 25 & 3 \\
+2 & 39 & 33 & 15 & 32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cost} records the API usage of the two
+switch evaluations. The ACT switch made 167 calls and
+the logged cost was \$2.03, or about two cents an
+episode. The SAC switch made 125 calls at a logged cost
+of \$1.49, about 1.5 cents an episode. These amounts are
+the costs returned with the API responses. They are not
+the 0.05 penalty used while the switch was trained, and
+the base policies make no API calls.
+
+\begin{table}[t]
+\centering
+\caption{Astra usage on the 100-episode switch evaluations.
+Cost is the sum of the amounts recorded on the API responses.}
+\label{tab:cost}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Method & Calls & Tokens & Cost & Per episode \\
+\midrule
+ACT + switch & 167 & 339{,}094 & \$2.03 & \$0.020 \\
+SAC + switch & 125 & 250{,}036 & \$1.49 & \$0.015 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under the switch reward, successful ACT-switch episodes
+return 0.86 on average and successful SAC-switch episodes
+return 0.93. Failures of both systems return $-1.19$.
+That gap is the training signal: a timeout is much worse
+than a placement that spends one or two recovery chunks.
+It does not, by itself, say whether a chunk was necessary.
+
+\subsection{Transfer to Foundation-Model-Based Recovery}
+
+Both switches were trained with the deterministic
+surrogate and evaluated with Astra without further
+training. For ACT, that transfer raises placement from
+44/100 to 58/100, which is the 19 gained episodes minus
+the 5 lost ones in Table~\ref{tab:paired}. SAC at
+280{,}000 steps places the cube on 47 of 100 episodes.
+The switch trained on that checkpoint and deployed with
+Astra places the cube on 62 of 100 episodes under the
+longer horizon. Those two evaluations do not share
+seeds, so the difference is not a count of recovered
+episodes. On the switch evaluation, 22 of the 62
+successes never call Astra.
+
+The intervention penalty used in training is a fixed
+cost of 0.05 per chunk. It is not the measured token
+cost in Table~\ref{tab:cost}. The Q-values are calibrated
+to the surrogate's behavior and to that proxy. Astra's
+plans also vary across calls, so a repeated run of the
+same seed need not repeat the same success.
+
+\subsection{Limitations}
+
+The comparison is one task. ACT and both switches share
+one block of 100 seeds and a horizon of 100 steps. The
+SAC result is a separate block, seeds 0--99, stopped at
+50 steps. A failure is a timeout at that horizon, so the
+results do not separate near misses from episodes that
+never lift the cube. The recovery budget is two
+chunks. Table~\ref{tab:chunks} shows that most failures
+have already spent that budget, and these logs cannot
+say whether a third chunk would have finished them.
+
+ACT reads the side and wrist cameras. SAC
+reads one side camera plus a goal marker. The two base
+policies are not an ablation of the switch. A controller
+that calls the foundation model on every step was not
+run, so the switches are compared with their frozen base
+policies rather than with continuous reasoning. The
+dollar cost of Astra was measured after training. It did
+not enter the Double DQN update.
+
+\section{Conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

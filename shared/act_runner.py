@@ -6,11 +6,8 @@ import argparse
 import base64
 import io
 import os
-import select
 import sys
-import termios
 import time
-import tty
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from urllib.error import HTTPError
@@ -24,36 +21,64 @@ from shared.rollout_recording import RolloutRecorder
 from shared.act_training import ACTPolicy, choose_device, policy_state
 
 
+def _apply_gripper_key(key: str, override: str | None) -> str | None:
+    if key == " ":
+        override = "close" if override != "close" else "open"
+        print(f"Manual gripper: {override}", flush=True)
+    elif key.lower() == "m":
+        override = None
+        print("Manual gripper: model control", flush=True)
+    return override
+
+
+class _UnixKeyReader:
+    def __init__(self, fd: int):
+        self.fd = fd
+
+    def read_override(self, override: str | None) -> str | None:
+        import select
+
+        while select.select([self.fd], [], [], 0)[0]:
+            key = os.read(self.fd, 1).decode("utf-8", errors="ignore")
+            if not key:
+                break
+            override = _apply_gripper_key(key, override)
+        return override
+
+
+class _WindowsKeyReader:
+    def read_override(self, override: str | None) -> str | None:
+        import msvcrt
+
+        while msvcrt.kbhit():
+            key = msvcrt.getwch()
+            if key in ("\x00", "\xe0"):
+                if msvcrt.kbhit():
+                    msvcrt.getwch()
+                continue
+            override = _apply_gripper_key(key, override)
+        return override
+
+
 @contextmanager
 def manual_gripper_keys(enabled: bool):
     """Read terminal keys without blocking the policy control loop."""
-    if not enabled:
+    if not enabled or not sys.stdin.isatty():
         yield None
         return
-    if not sys.stdin.isatty():
-        yield None
+    if sys.platform == "win32":
+        yield _WindowsKeyReader()
         return
+    import termios
+    import tty
+
     fd = sys.stdin.fileno()
     original = termios.tcgetattr(fd)
     tty.setcbreak(fd)
     try:
-        yield fd
+        yield _UnixKeyReader(fd)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, original)
-
-
-def read_gripper_keys(fd: int, override: str | None) -> str | None:
-    while select.select([fd], [], [], 0)[0]:
-        key = os.read(fd, 1).decode("utf-8", errors="ignore")
-        if not key:
-            break
-        if key == " ":
-            override = "close" if override != "close" else "open"
-            print(f"Manual gripper: {override}", flush=True)
-        elif key.lower() == "m":
-            override = None
-            print("Manual gripper: model control", flush=True)
-    return override
 
 
 def snapshot(client: SimulatorClient, episode: int, completed_action_id: int = 0) -> dict:
@@ -141,7 +166,7 @@ def main() -> None:
     pending: list[tuple[int, np.ndarray]] = []
     recording = (RolloutRecorder(args.record_dir, str(args.checkpoint), checkpoint["epoch"], args.seed)
                  if args.record_dir is not None else nullcontext())
-    with recording as recorder, manual_gripper_keys(args.manual_gripper) as key_fd:
+    with recording as recorder, manual_gripper_keys(args.manual_gripper) as key_reader:
         override = None
         for step in range(args.max_steps):
             packet = snapshot(client, episode)
@@ -158,8 +183,8 @@ def main() -> None:
             model_action = action.copy()
             model_gripper = float(action[3])
             model_z = float(action[2])
-            if key_fd is not None:
-                override = read_gripper_keys(key_fd, override)
+            if key_reader is not None:
+                override = key_reader.read_override(override)
                 if override is not None:
                     action[3] = -0.1 if override == "close" else 1.0
             result = client.post("/topics/robot_action", {"action": action.tolist(), "steps": 1})

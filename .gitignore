@@ -15,3 +15,20 @@ successful_trajectories/
 act_runs/
 switch_rl_runs/
 switch_rl_deployments/
+
+# Local editor settings
+.vscode/
+
+# Training logs, TensorBoard events, and SAC replay buffers
+logs/
+*.pkl
+
+# Drive download of checkpoints already stored under the run directories
+RL_Final_Proj_Weights*/
+
+# Rollout videos. The paper uses the PDFs in figures/.
+# The README example is the one exception.
+*.gif
+figures/seed_gifs/*
+figures/rl_seed_gifs/
+!figures/seed_gifs/seed_5012_act_fail_switch_ok.gif

@@ -11,7 +11,7 @@ import pybullet as p
 import torch
 
 from shared.trajectory import frame_pair
-from shared.switch_training import ROOT, EXPERT_STEPS, HISTORY, SwitchEnvironment, SwitchNet, load_act, choose_device
+from shared.switch_training import ROOT, EXPERT_STEPS, HISTORY, SwitchEnvironment, SwitchNet, load_base, choose_device
 
 
 class DisplayClosed(Exception):
@@ -95,7 +95,8 @@ def main():
     parser.add_argument("--expert", choices=("deterministic", "gpt"), default="deterministic")
     parser.add_argument("--manual-switch", action="store_true",
                         help="Space requests five expert actions; otherwise ACT controls")
-    parser.add_argument("--gpt-model", default="openai/gpt-6.2-sol")
+    parser.add_argument("--gpt-model", default="openai/gpt-6.2-astra",
+                        help="OpenRouter model id when OPENROUTER_API_KEY is set")
     parser.add_argument("--gpt-max-calls", type=int, default=30,
                         help="maximum agent calls per episode, including correction turns")
     parser.add_argument("--gpt-timeout", type=float, default=60.0)
@@ -113,8 +114,8 @@ def main():
         parser.error("GPT call budget and timeout must be positive")
     gpt = None
     if args.expert == "gpt":
-        if not args.gpt_model.startswith("openai/"):
-            parser.error("--gpt-model must be an openai/ model identifier")
+        if "/" not in args.gpt_model:
+            parser.error("--gpt-model must be a provider/model id, such as openai/gpt-6.2-astra")
         try:
             from shared.gpt_expert import GPTExpert
             gpt = GPTExpert(args.gpt_model, args.gpt_max_calls, args.gpt_timeout)
@@ -133,7 +134,7 @@ def main():
         parser.error("Incompatible switch checkpoint")
     device = choose_device(args.device)
     torch.set_num_threads(2)
-    model, config = load_act(saved["act"], device)
+    model, config, sac = load_base(saved["act"], device)
     network = None
     if not args.manual_switch:
         network = SwitchNet(saved["input_size"]).to(device)
@@ -145,7 +146,7 @@ def main():
     print(f"Policy: {path}\nTraining episode: {saved['episode']} | Horizon: {settings['max_steps']} | Expert chunk: {EXPERT_STEPS}\nLogs: {run_dir}", flush=True)
     if args.manual_switch:
         print("Manual control: ACT runs until Space requests five expert actions. Additional presses queue chunks.", flush=True)
-    environment = SwitchEnvironment(model, config, device, settings, render=not args.headless)
+    environment = SwitchEnvironment(model, config, device, settings, render=not args.headless, sac=sac)
     display = None
     results = []
     interrupted = False
